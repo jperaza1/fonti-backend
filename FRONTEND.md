@@ -37,6 +37,8 @@ Contrato: `api/v2/{Controller}/{Action}`. Ejemplo: `Distributor/GetAll` ↔ `src
 | `Sale`, `Expense`, `Invoice`, `Payment`, `PaymentSchedule` | `operation/sale`, `expense`, `invoice`, `payment`, `payment-schedule` |
 | Users (`cod.auth`) | `auth/user` |
 
+Todas las grillas `dx-data-grid` muestran el filtro de encabezado de cada columna (`dxo-header-filter` visible), tanto en listados como en el detalle.
+
 Menú **Inventario** y **Camiones** (`page-menus.ts`) piden permiso. El mismo código está en `AspNetRoles`. Inventario muestra el saldo de la bodega elegida (abre en Principal) y la entrada o salida usa esa bodega. Kardex es el histórico del día, con filtro de bodega, y solo consulta. El ítem del menú pide `OPERATION.KARDEX`. Transferencias (`warehouse-transfer`) en el web es consulta: fecha de inicio y fin, abre en el día de hoy, y el ojo abre el detalle. Crear, aceptar y rechazar siguen en el API y en la tablet. Recetas permite crear y editar. Unidades de medida y Camiones permiten crear, editar, desactivar y activar.
 
 | Pantalla | Ver | Acciones |
@@ -61,6 +63,8 @@ Menú **Inventario** y **Camiones** (`page-menus.ts`) piden permiso. El mismo c�
 El listado de producción muestra fecha, turno y estado. El ojo abre el turno en solo lectura. En el web no se abre, no se cierra, no se anula ni se agregan líneas: eso queda en el API y en la tablet. `Production/Create` sin `productionShiftId` abre un turno nuevo; si esa fecha ya tiene ese tipo, abierto, cerrado o anulado, responde error. Con el id, la línea entra a ese turno si sigue abierto. Solo puede haber un turno abierto. Cerrar conserva el inventario. La materia prima sale de la bodega Producción y el producto terminado se queda ahí. Anular revierte esa bodega. Ver el listado usa `OPERATION.PRODUCTION`.
 
 En Ventas, el lápiz usa `OPERATION.SALE.VIEW` y abre la venta. Si ya existe, ruta, tipo, cliente, fecha y cantidades se habilitan solo con `OPERATION.SALE.UPDATE`. Una venta con factura se puede ver, no editar. Al abrirla se muestran las líneas guardadas; un precio 0 se lee **Regalía**. Debajo del detalle, **Según control de salida** lista los botellones y los demás productos vendidos de ese control (salida + recargas + traspasos recibidos − retorno − traspasos entregados). Si no hay control de esa ruta en la fecha, se avisa. El vendedor es un campo bloqueado: al elegir la ruta se copia `vendor` y se guarda en la venta. El listado tiene la columna Vendedor. **Facturar al Contado** (`OPERATION.SALE.CONSOLIDATE`) abre la ruta y el rango del filtro, marca las ventas al contado sin factura y pide cuántos botes sacar de cada precio mayor a 0, más el cliente y la fecha. Guarda con `Sale/Consolidate` y refresca el listado. El permiso está en `AspNetRoles` y no queda asignado a un rol.
+
+En Gastos (`operation/expense`), el alta pide **Notas**. Si el gasto va con factura, esas notas se guardan también en la descripción de la factura. Junto al proveedor, **Nuevo proveedor** solo se muestra con `DATA.VENDORS.CREATE`.
 
 En Rutas, el formulario y el listado tienen **Vendedor** (`vendor`), un texto libre.
 
