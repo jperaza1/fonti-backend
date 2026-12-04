@@ -126,13 +126,17 @@ namespace cod.application.Expense.Commands.CreateExpense
 
             if (isCash)
             {
+                var paymentMethod = model.PaymentMethod.IsValid()
+                    ? model.PaymentMethod
+                    : PaymentMethod.Transfer;
+
                 invoice.Payments = new List<domain.Operation.InvoicePayment>
                 {
                     new domain.Operation.InvoicePayment
                     {
                         PaymentDate = Clock.Now,
                         Amount = total,
-                        PaymentMethod = model.PaymentMethod,
+                        PaymentMethod = paymentMethod,
                         IsActive = true,
                         CreationTime = Clock.Now,
                         CreatorUser = _authService.User
@@ -156,9 +160,6 @@ namespace cod.application.Expense.Commands.CreateExpense
 
             if (model.Total < 0)
                 this._exceptionFactory.Add("total", "El total no puede ser negativo.");
-
-            if (model.IsInvoice && model.PaymentType == PaymentType.Cash && !model.PaymentMethod.IsValid())
-                this._exceptionFactory.Add("paymentMethod", this._exceptionFactory.GetMessage("Metodo de Pago", ExceptionEnums.ExceptionCode.Required));
 
             if (!this._exceptionFactory.IsValid())
                 throw new ApplicationException("CANCELED", "GASTO", this._exceptionFactory.Exceptions);
