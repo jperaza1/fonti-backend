@@ -1,4 +1,5 @@
 using cod.application.Common.Clases;
+using cod.application.Common.Extensions;
 using cod.application.Expense.Common;
 using cod.application.Features.Base;
 using cod.application.Features.Exception;
@@ -7,6 +8,7 @@ using cod.domain.Features;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -95,41 +97,49 @@ namespace cod.application.Expense.Commands.CreateExpense
 
         public static domain.Operation.ExpenseInvoice CreateInvoice(ExpenseModel model, AuthService _authService)
         {
-            DateTime? dueDate = null;
-            var balance = Math.Round(model.Total, 2);
+            var isCash = model.PaymentType == PaymentType.Cash;
+            var total = Math.Round(model.Total, 2);
 
             var invoice = new domain.Operation.ExpenseInvoice
             {
                 InvoiceNumber = model.ExpenseInvoice.InvoiceNumber,
+                Description = model.Notes,
                 InvoiceDate = model.Date,
                 TaxableAmount = Math.Round(model.ExpenseInvoice.TaxableAmount, 2),
                 TaxAmount = Math.Round(model.ExpenseInvoice.TaxAmount, 2),
                 ExemptAmount = Math.Round(model.ExpenseInvoice.ExemptAmount, 2),
-                Total = Math.Round(model.Total, 2),
+                Total = total,
                 SubTotal = Math.Round(model.ExpenseInvoice.SubTotal, 2),
                 Discount = Math.Round(model.ExpenseInvoice.Discount, 2),
                 CreationTime = Clock.Now,
                 CreatorUser = _authService.User,
                 IsActive = true,
-                PaymentStatus = model.PaymentType == PaymentType.Cash ? PaymentStatus.Paid : PaymentStatus.Pending,
                 PaymentType = model.PaymentType,
                 IsRefund = model.IsRefund,
-                Balance = balance,
+                PaymentStatus = isCash ? PaymentStatus.Paid : PaymentStatus.Pending,
+                Balance = isCash ? 0 : total,
+                DueDate = isCash ? (DateTime?)null : model.Date.AddDays(30),
+                Paid = isCash,
+                PaidAt = isCash ? Clock.Now : (DateTime?)null,
+                PaidUser = isCash ? _authService.User : null
             };
 
-            if(model.PaymentType == PaymentType.Cash)
+            if (isCash)
             {
-                balance = 0.00;
-                invoice.Paid = true;
-                invoice.PaidAt = Clock.Now;
-                invoice.PaidUser = _authService.User;
-                invoice.PaymentStatus = PaymentStatus.Paid;
-            } else
-            {
-                dueDate = model.Date.AddDays(30);
-                invoice.DueDate = dueDate;
+                invoice.Payments = new List<domain.Operation.InvoicePayment>
+                {
+                    new domain.Operation.InvoicePayment
+                    {
+                        PaymentDate = Clock.Now,
+                        Amount = total,
+                        PaymentMethod = model.PaymentMethod,
+                        IsActive = true,
+                        CreationTime = Clock.Now,
+                        CreatorUser = _authService.User
+                    }
+                };
             }
-            
+
             return invoice;
         }
 
@@ -146,6 +156,9 @@ namespace cod.application.Expense.Commands.CreateExpense
 
             if (model.Total < 0)
                 this._exceptionFactory.Add("total", "El total no puede ser negativo.");
+
+            if (model.IsInvoice && model.PaymentType == PaymentType.Cash && !model.PaymentMethod.IsValid())
+                this._exceptionFactory.Add("paymentMethod", this._exceptionFactory.GetMessage("Metodo de Pago", ExceptionEnums.ExceptionCode.Required));
 
             if (!this._exceptionFactory.IsValid())
                 throw new ApplicationException("CANCELED", "GASTO", this._exceptionFactory.Exceptions);

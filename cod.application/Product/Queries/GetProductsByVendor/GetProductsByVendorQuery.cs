@@ -20,7 +20,8 @@ namespace cod.application.Product.Queries.GetProductsByVendor
             return await _repository.QueryActive<domain.Data.ProductVendor>()
                 .Where(item => item.VendorId == vendorId
                     && item.Product.IsActive
-                    && item.Product.ProductType == ProductType.RawMaterial)
+                    && (item.Product.ProductType == ProductType.RawMaterial
+                        || item.Product.ProductType == ProductType.Purchase))
                 .OrderBy(item => item.Product.Name)
                 .Select(item => new VendorProductModel
                 {

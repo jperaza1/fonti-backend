@@ -28,7 +28,9 @@ namespace cod.application.Invoice.Queries.GetInvoice
                     f.Id,
                     f.InvoiceDate,
                     f.InvoiceNumber,
-                    f.Description,
+                    Description = f.Expense != null && f.Expense.Notes != null && f.Expense.Notes != ""
+                        ? f.Expense.Notes
+                        : f.Description,
                     f.PaymentStatus,
                     f.PaymentType,
                     CategoryId = f.Expense != null ? f.Expense.CategoryId : 0,

@@ -23,6 +23,7 @@ namespace cod.application.Expense.Common
         public bool IsInvoice { get; set; }
         public bool IsRefund { get; set; }
         public PaymentType PaymentType { get; set; }
+        public PaymentMethod PaymentMethod { get; set; }
         public string InvoiceNumber { get; set; }
         public int? InvoiceId { get; set; }
         public double Total { get; set; }

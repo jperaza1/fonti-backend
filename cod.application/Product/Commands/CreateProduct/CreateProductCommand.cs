@@ -20,17 +20,20 @@ namespace cod.application.Product.Commands.CreateProduct
 
         public async Task Execute(ProductModel model)
         {
+            if (!model.Name.NullOrEmpty())
+                model.Name = model.Name.ToUpper();
+
             await ValidateModel(model);
 
-            var isRawMaterial = model.ProductType == ProductType.RawMaterial;
+            var keepsVendors = KeepsVendors(model.ProductType);
             var newProduct = new domain.Data.Product
             {
                 Name = model.Name,
                 ProductType = model.ProductType,
                 Tax = model.Tax,
-                Cost = isRawMaterial ? ActiveVendors(model).First().UnitCost : null,
-                UnitOfMeasureId = isRawMaterial ? model.UnitOfMeasureId : null,
-                ProductVendors = isRawMaterial ? BuildVendors(model) : null
+                Cost = keepsVendors ? ActiveVendors(model).First().UnitCost : null,
+                UnitOfMeasureId = keepsVendors ? model.UnitOfMeasureId : null,
+                ProductVendors = keepsVendors ? BuildVendors(model) : null
             };
 
             if (newProduct.ProductVendors != null)
@@ -58,7 +61,7 @@ namespace cod.application.Product.Commands.CreateProduct
                 throw new ApplicationException("CANCELED", "PRODUCTO", this._exceptionFactory.Exceptions);
 
             bool duplicateName = await _repository
-                .AnyAsync<domain.Data.Product>(f => f.Name == model.Name && f.ProductType != model.ProductType);
+                .AnyAsync<domain.Data.Product>(f => f.Name.ToUpper() == model.Name.ToUpper() && f.ProductType != model.ProductType);
 
             if (duplicateName)
                 this._exceptionFactory.Add("name", this._exceptionFactory.GetMessage("Nombre", ExceptionEnums.ExceptionCode.Duplicate));
@@ -71,7 +74,7 @@ namespace cod.application.Product.Commands.CreateProduct
 
         private void ValidateRawMaterial(ProductModel model)
         {
-            if (model.ProductType != ProductType.RawMaterial)
+            if (!KeepsVendors(model.ProductType))
                 return;
 
             if (!model.UnitOfMeasureId.HasValue || model.UnitOfMeasureId <= 0)
@@ -115,7 +118,7 @@ namespace cod.application.Product.Commands.CreateProduct
 
         private async Task ValidateRawMaterialReferences(ProductModel model)
         {
-            if (model.ProductType != ProductType.RawMaterial)
+            if (!KeepsVendors(model.ProductType))
                 return;
 
             bool unitExists = await _repository.AnyActive<domain.Data.UnitOfMeasure>(f => f.Id == model.UnitOfMeasureId);
@@ -144,6 +147,11 @@ namespace cod.application.Product.Commands.CreateProduct
 
             if (!this._exceptionFactory.IsValid())
                 throw new ApplicationException("CANCELED", "PRODUCTO", this._exceptionFactory.Exceptions);
+        }
+
+        private static bool KeepsVendors(ProductType productType)
+        {
+            return productType == ProductType.RawMaterial || productType == ProductType.Purchase;
         }
 
         private static List<ProductVendorModel> ActiveVendors(ProductModel model)

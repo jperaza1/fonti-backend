@@ -20,18 +20,21 @@ namespace cod.application.Product.Commands.UpdateProduct
 
         public async Task Execute(ProductModel model, int id)
         {
+            if (!model.Name.NullOrEmpty())
+                model.Name = model.Name.ToUpper();
+
             await ValidateModel(model);
 
             var product = await _repository.Query<domain.Data.Product>().Where(f => f.Id == id).FirstOrDefaultAsync();
 
             if (product == null) throw new ApplicationException("Producto no existe", "PRODUCTO", this._exceptionFactory.Exceptions);
 
-            var isRawMaterial = model.ProductType == ProductType.RawMaterial;
+            var keepsVendors = KeepsVendors(model.ProductType);
             product.Name = model.Name;
             product.ProductType = model.ProductType;
             product.Tax = model.Tax;
-            product.Cost = isRawMaterial ? ActiveVendors(model).First().UnitCost : null;
-            product.UnitOfMeasureId = isRawMaterial ? model.UnitOfMeasureId : null;
+            product.Cost = keepsVendors ? ActiveVendors(model).First().UnitCost : null;
+            product.UnitOfMeasureId = keepsVendors ? model.UnitOfMeasureId : null;
 
             _repository.UpdateSync(product);
 
@@ -39,7 +42,7 @@ namespace cod.application.Product.Commands.UpdateProduct
                 .Where(vendor => vendor.ProductId == id)
                 .ToListAsync();
 
-            if (!isRawMaterial)
+            if (!keepsVendors)
             {
                 foreach (var vendor in existing.Where(item => item.IsActive))
                     _repository.DisableSync(vendor);
@@ -96,7 +99,7 @@ namespace cod.application.Product.Commands.UpdateProduct
             if (!model.ProductType.IsValid())
                 this._exceptionFactory.Add("productType", this._exceptionFactory.GetMessage("Tipo de Producto", ExceptionEnums.ExceptionCode.Required));
 
-            if (model.ProductType == ProductType.RawMaterial)
+            if (KeepsVendors(model.ProductType))
             {
                 if (!model.UnitOfMeasureId.HasValue || model.UnitOfMeasureId <= 0)
                     this._exceptionFactory.Add("unitOfMeasureId", this._exceptionFactory.GetMessage("Unidad de medida", ExceptionEnums.ExceptionCode.Required));
@@ -119,7 +122,7 @@ namespace cod.application.Product.Commands.UpdateProduct
             if (!this._exceptionFactory.IsValid())
                 throw new ApplicationException("CANCELED", "PRODUCTO", this._exceptionFactory.Exceptions);
 
-            if (model.ProductType == ProductType.RawMaterial)
+            if (KeepsVendors(model.ProductType))
                 await ValidateRawMaterialReferences(model);
 
             if (!this._exceptionFactory.IsValid())
@@ -172,6 +175,11 @@ namespace cod.application.Product.Commands.UpdateProduct
 
             if (measureIds.Any(id => !existingMeasures.Contains(id)))
                 this._exceptionFactory.Add("details", "La unidad de medida del proveedor no existe");
+        }
+
+        private static bool KeepsVendors(ProductType productType)
+        {
+            return productType == ProductType.RawMaterial || productType == ProductType.Purchase;
         }
 
         private static List<ProductVendorModel> ActiveVendors(ProductModel model)

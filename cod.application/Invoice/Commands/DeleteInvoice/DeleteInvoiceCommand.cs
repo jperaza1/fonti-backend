@@ -2,11 +2,10 @@
 using cod.application.Features.Exception;
 using cod.application.Interfaces;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
+using static cod.domain.Features.Enums.DomainEnums;
+using ApplicationException = cod.application.Features.Exception.ApplicationException;
 
 namespace cod.application.Invoice.Commands.DeleteInvoice
 {
@@ -18,37 +17,39 @@ namespace cod.application.Invoice.Commands.DeleteInvoice
 
         public async Task Execute(int id)
         {
+            var invoice = await _repository.Query<domain.Operation.ExpenseInvoice>()
+                .Where(item => item.Id == id)
+                .FirstOrDefaultAsync();
+
+            if (invoice == null)
+                throw new ApplicationException("La factura no existe", "FACTURA");
+
+            var hasPayment = invoice.Paid
+                || invoice.PaymentId.HasValue
+                || invoice.PaymentStatus == PaymentStatus.Paid
+                || invoice.PaymentStatus == PaymentStatus.PartiallyPaid
+                || await _repository.AnyAsync<domain.Operation.InvoicePayment>(item => item.InvoiceId == id && item.Amount != 0)
+                || await _repository.AnyAsync<domain.Finance.PaymentDetail>(item => item.InvoiceId == id);
+
+            if (hasPayment)
+                throw new ApplicationException("No se puede eliminar porque la factura ya está pagada o parcialmente pagada.", "FACTURA");
+
             var expense = await _repository.Query<domain.Operation.Expense>()
-                .Where(f => f.InvoiceId == id)
+                .Where(item => item.InvoiceId == id)
                 .FirstOrDefaultAsync();
 
             if (expense != null)
-            {
                 _repository.DeleteSync(expense);
 
-                var invoice = await _repository.Query<domain.Operation.ExpenseInvoice>()
-                    .Where(f => f.Id == id)
-                    .FirstOrDefaultAsync();
+            var payments = await _repository.Query<domain.Operation.InvoicePayment>()
+                .Where(item => item.InvoiceId == id)
+                .ToListAsync();
 
-                if (invoice != null)
-                {
-                    _repository.DeleteSync(invoice);
+            foreach (var payment in payments)
+                _repository.DeleteSync(payment);
 
-                    await _repository.CommitAsync();
-                }
-            } else
-            {
-                var invoice = await _repository.Query<domain.Operation.ExpenseInvoice>()
-                    .Where(f => f.Id == id)
-                    .FirstOrDefaultAsync();
-
-                if (invoice != null)
-                {
-                    _repository.DeleteSync(invoice);
-
-                    await _repository.CommitAsync();
-                }
-            }
+            _repository.DeleteSync(invoice);
+            await _repository.CommitAsync();
         }
     }
 }

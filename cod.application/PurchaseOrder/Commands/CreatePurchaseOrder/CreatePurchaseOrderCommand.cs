@@ -93,8 +93,8 @@ namespace cod.application.PurchaseOrder.Commands.CreatePurchaseOrder
                 var product = products.FirstOrDefault(current => current.Id == item.ProductVendorId);
                 if (product == null || product.VendorId != model.VendorId)
                     _exceptionFactory.Add("details", "El producto no pertenece al proveedor");
-                else if (product.ProductType != ProductType.RawMaterial)
-                    _exceptionFactory.Add("details", "La orden de compra solo admite materia prima");
+                else if (product.ProductType != ProductType.RawMaterial && product.ProductType != ProductType.Purchase)
+                    _exceptionFactory.Add("details", "La orden de compra solo admite materia prima y compra");
                 else
                     lines.Add(BuildDetail(item, product.ProductId, product.Cost, product.Discount, item.TaxPercentage));
             }

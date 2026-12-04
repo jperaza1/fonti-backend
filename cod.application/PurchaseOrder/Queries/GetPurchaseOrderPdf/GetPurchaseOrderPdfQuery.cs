@@ -1,10 +1,10 @@
 using cod.application.Features.Base;
+using cod.application.Features.Extensions;
 using cod.application.Interfaces;
 using DinkToPdf;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using ApplicationException = cod.application.Features.Exception.ApplicationException;
 
@@ -27,6 +27,7 @@ namespace cod.application.PurchaseOrder.Queries.GetPurchaseOrderPdf
                 {
                     item.Reference,
                     item.Date,
+                    item.Total,
                     Vendor = item.Vendor.Name,
                     item.TypeInoice,
                     Lines = item.PurchaseOrderDetails.Select(line => new
@@ -34,6 +35,9 @@ namespace cod.application.PurchaseOrder.Queries.GetPurchaseOrderPdf
                         Product = line.ProductVendorId.HasValue ? line.ProductVendor.Product.Name : line.Product.Name,
                         line.Quantity,
                         line.Cost,
+                        line.SubTotal,
+                        line.Tax,
+                        line.Discount,
                         line.Total
                     }).ToList()
                 })
@@ -42,28 +46,43 @@ namespace cod.application.PurchaseOrder.Queries.GetPurchaseOrderPdf
             if (order == null)
                 throw new ApplicationException("Orden no existe", "ORDEN COMPRA");
 
-            var rows = new StringBuilder();
-            foreach (var line in order.Lines)
-            {
-                rows.Append("<tr><td>")
-                    .Append(line.Product)
-                    .Append("</td><td style=\"text-align:right\">")
-                    .Append(line.Quantity.ToString("0.##"));
-                if (!hideCost)
+            var tenant = await _repository.QueryActive<domain.Authorization.ApplicationTenant>()
+                .Select(item => new
                 {
-                    rows.Append("</td><td style=\"text-align:right\">")
-                        .Append(line.Cost.ToString("0.00"))
-                        .Append("</td><td style=\"text-align:right\">")
-                        .Append(line.Total.ToString("0.00"));
-                }
-                rows.Append("</td></tr>");
-            }
+                    item.Logo,
+                    item.CompanyName,
+                    item.Address,
+                    item.PhoneNumber,
+                    item.Email,
+                    item.Rtn
+                })
+                .FirstOrDefaultAsync();
 
-            var costHeaders = hideCost ? "" : "<th>Costo</th><th>Total</th>";
-            var html = "<html><body style=\"font-family:Arial\"><h2>Orden de compra " + order.Reference
-                + "</h2><p>Proveedor: " + order.Vendor + "<br>Fecha: " + order.Date.ToString("dd/MM/yyyy")
-                + "<br>Tipo: " + order.TypeInoice + "</p><table border=\"1\" cellpadding=\"6\" cellspacing=\"0\"><tr><th>Producto</th><th>Cantidad</th>"
-                + costHeaders + "</tr>" + rows + "</table></body></html>";
+            var html = PurchaseOrderHtml.Build(new PurchaseOrderPdfModel
+            {
+                Logo = tenant?.Logo?.ConvertToPictureString(),
+                CompanyName = tenant?.CompanyName,
+                Address = tenant?.Address,
+                PhoneNumber = tenant?.PhoneNumber,
+                Email = tenant?.Email,
+                CompanyRtn = tenant?.Rtn,
+                Reference = order.Reference,
+                Date = order.Date.ToString("dd/MM/yyyy"),
+                Vendor = order.Vendor,
+                InvoiceType = order.TypeInoice,
+                Total = order.Total,
+                HideCost = hideCost,
+                Lines = order.Lines.Select(line => new PurchaseOrderPdfLine
+                {
+                    Product = line.Product,
+                    Quantity = line.Quantity,
+                    Cost = line.Cost,
+                    SubTotal = line.SubTotal,
+                    Tax = line.Tax,
+                    Discount = line.Discount,
+                    Total = line.Total
+                }).ToList()
+            });
 
             var pdf = _pdfCreatorService.GetPdf(html, order.Reference, Orientation.Portrait);
             return Convert.ToBase64String(pdf);

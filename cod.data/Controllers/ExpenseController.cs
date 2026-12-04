@@ -1,4 +1,5 @@
 using cod.application.Expense.Commands.CreateExpense;
+using cod.application.Expense.Commands.DeleteExpense;
 using cod.application.Expense.Commands.DisableExpense;
 using cod.application.Expense.Commands.EnableExpense;
 using cod.application.Expense.Commands.UpdateExpense;
@@ -26,6 +27,7 @@ namespace cod.data.Controllers
         private readonly IUpdateExpenseCommand _updateExpenseCommand;
         private readonly IEnableExpenseCommand _enableExpenseCommand;
         private readonly IDisableExpenseCommand _disableExpenseCommand;
+        private readonly IDeleteExpenseCommand _deleteExpenseCommand;
         private readonly IUpdateExpenseDocumentIdCommand _updateExpenseDocumentIdCommand;
 
         public ExpenseController(
@@ -35,6 +37,7 @@ namespace cod.data.Controllers
             IUpdateExpenseCommand updateExpenseCommand,
             IEnableExpenseCommand enableExpenseCommand,
             IDisableExpenseCommand disableExpenseCommand,
+            IDeleteExpenseCommand deleteExpenseCommand,
             IUpdateExpenseDocumentIdCommand updateExpenseDocumentIdCommand)
         {
             _getExpensesQuery = getExpensesQuery;
@@ -43,6 +46,7 @@ namespace cod.data.Controllers
             _updateExpenseCommand = updateExpenseCommand;
             _enableExpenseCommand = enableExpenseCommand;
             _disableExpenseCommand = disableExpenseCommand;
+            _deleteExpenseCommand = deleteExpenseCommand;
             _updateExpenseDocumentIdCommand = updateExpenseDocumentIdCommand;
         }
 
@@ -79,6 +83,20 @@ namespace cod.data.Controllers
             try
             {
                 await _updateExpenseCommand.Execute(updateModel, id);
+                return Ok(new ResponseModel { Success = true, MessageResponse = "SUCCESS", Title = ControllerName });
+            }
+            catch (Exception exception)
+            {
+                return Ok(ProcessException(exception));
+            }
+        }
+
+        [HttpDelete]
+        public async Task<IActionResult> Delete(int id)
+        {
+            try
+            {
+                await _deleteExpenseCommand.Execute(id);
                 return Ok(new ResponseModel { Success = true, MessageResponse = "SUCCESS", Title = ControllerName });
             }
             catch (Exception exception)
