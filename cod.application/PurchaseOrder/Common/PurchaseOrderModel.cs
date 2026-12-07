@@ -11,6 +11,8 @@ namespace cod.application.PurchaseOrder.Common
         public DateTime Date { get; set; }
         public string Vendor { get; set; }
         public int VendorId { get; set; }
+        public int? RouteId { get; set; }
+        public string Route { get; set; }
         public double Total { get; set; }
         public string OrderStatusName { get; set; }
         public string ApprovedUser { get; set; }

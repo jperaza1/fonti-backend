@@ -18,6 +18,9 @@ namespace cod.domain.Operation
         public int VendorId { get; set; }
         [ForeignKey("VendorId")]
         public virtual Vendor Vendor { get; set; }
+        public int? RouteId { get; set; }
+        [ForeignKey("RouteId")]
+        public virtual Route Route { get; set; }
         public double  Total { get; set; }
         public PurchaseOrderStatus OrderStatus { get; set; }
         public string ApprovedUser { get; set; }

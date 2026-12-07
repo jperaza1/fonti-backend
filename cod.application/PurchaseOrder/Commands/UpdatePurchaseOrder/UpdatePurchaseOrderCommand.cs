@@ -21,6 +21,9 @@ namespace cod.application.PurchaseOrder.Commands.UpdatePurchaseOrder
 
         public async Task Execute(PurchaseOrderModel model, int id)
         {
+            if (!model.RouteId.HasValue || model.RouteId <= 0)
+                _exceptionFactory.Add("route", _exceptionFactory.GetMessage("Ruta", ExceptionEnums.ExceptionCode.Required));
+
             if (string.IsNullOrEmpty(model.TypeInoice))
                 _exceptionFactory.Add("typeInoice", _exceptionFactory.GetMessage("Tipo de Factura", ExceptionEnums.ExceptionCode.Required));
 
@@ -44,6 +47,14 @@ namespace cod.application.PurchaseOrder.Commands.UpdatePurchaseOrder
             if (purchaseOrder.OrderStatus != PurchaseOrderStatus.Created && purchaseOrder.OrderStatus != PurchaseOrderStatus.Processing)
                 throw new ApplicationException("La orden no se puede editar en este estado", "ORDEN COMPRA");
 
+            var routeExists = await _repository.AnyActive<domain.Data.Route>(route => route.Id == model.RouteId);
+            if (!routeExists)
+            {
+                _exceptionFactory.Add("route", "La ruta no existe");
+                throw new ApplicationException("CANCELED", "ORDEN COMPRA", _exceptionFactory.Exceptions);
+            }
+
+            purchaseOrder.RouteId = model.RouteId;
             purchaseOrder.TypeInoice = model.TypeInoice;
             purchaseOrder.Total = Math.Round(model.Details.Sum(item => item.Total), 2);
             _repository.UpdateSync(purchaseOrder);

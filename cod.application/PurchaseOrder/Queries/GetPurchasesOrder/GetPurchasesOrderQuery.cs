@@ -28,6 +28,7 @@ namespace cod.application.PurchaseOrder.Queries.GetPurchasesOrder
             var timezone = _authService.ClientTimezone;
             var query = _repository.Query<domain.Operation.PurchaseOrder>()
                 .Where(ByVendor(filter))
+                .Where(ByRoute(filter))
                 .Where(ByStatus(filter))
                 .Where(ByDate(filter, timezone));
 
@@ -36,6 +37,8 @@ namespace cod.application.PurchaseOrder.Queries.GetPurchasesOrder
                 Id = item.Id,
                 VendorId = item.VendorId,
                 Vendor = item.Vendor.Name,
+                RouteId = item.RouteId,
+                Route = item.Route.Name,
                 Total = item.Total,
                 Date = item.Date.Date,
                 Reference = item.Reference,
@@ -52,6 +55,13 @@ namespace cod.application.PurchaseOrder.Queries.GetPurchasesOrder
         {
             if (filter.VendorId > 0)
                 return item => item.VendorId == filter.VendorId;
+            return item => true;
+        }
+
+        private static Expression<Func<domain.Operation.PurchaseOrder, bool>> ByRoute(FilterPurchaseOrder filter)
+        {
+            if (filter.RouteId > 0)
+                return item => item.RouteId == filter.RouteId;
             return item => true;
         }
 

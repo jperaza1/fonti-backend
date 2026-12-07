@@ -45,6 +45,9 @@ namespace cod.application.PurchaseOrder.Commands.UpdateStatus
 
             await ValidateReception(id, purchaseOrder.OrderStatus);
 
+            if (purchaseOrder.OrderStatus == PurchaseOrderStatus.Review)
+                await CreateExpenses(purchaseOrder);
+
             switch (purchaseOrder.OrderStatus)
             {
                 case PurchaseOrderStatus.Created:
@@ -87,6 +90,73 @@ namespace cod.application.PurchaseOrder.Commands.UpdateStatus
             });
 
             await _repository.CommitAsync();
+        }
+
+        private async Task CreateExpenses(domain.Operation.PurchaseOrder purchaseOrder)
+        {
+            var invoices = await _repository.QueryActive<domain.Operation.ExpenseInvoice>()
+                .Where(invoice => invoice.PurchaseOrderId == purchaseOrder.Id)
+                .Select(invoice => new
+                {
+                    invoice.Id,
+                    invoice.InvoiceDate,
+                    invoice.Total,
+                    invoice.Description
+                })
+                .ToListAsync();
+
+            if (invoices.Count == 0)
+                return;
+
+            var invoiceIds = invoices.Select(invoice => invoice.Id).ToList();
+            var linked = await _repository.Query<domain.Operation.Expense>()
+                .Where(expense => expense.InvoiceId.HasValue && invoiceIds.Contains(expense.InvoiceId.Value))
+                .Select(expense => expense.InvoiceId.Value)
+                .ToListAsync();
+
+            var pending = invoices.Where(invoice => !linked.Contains(invoice.Id)).ToList();
+            if (pending.Count == 0)
+                return;
+
+            if (!purchaseOrder.RouteId.HasValue)
+                throw new ApplicationException("La orden de compra no tiene una ruta activa", "ORDEN COMPRA");
+
+            var routeId = purchaseOrder.RouteId.Value;
+            var routeExists = await _repository.AnyActive<cod.domain.Data.Route>(route => route.Id == routeId);
+            if (!routeExists)
+                throw new ApplicationException("La orden de compra no tiene una ruta activa", "ORDEN COMPRA");
+
+            var categoryId = await _repository.QueryActive<cod.domain.Data.Category>()
+                .Where(category => category.Name.ToLower() == "produccion")
+                .Select(category => category.Id)
+                .FirstOrDefaultAsync();
+
+            var subCategoryId = categoryId <= 0
+                ? 0
+                : await _repository.QueryActive<cod.domain.Data.SubCategory>()
+                    .Where(subCategory => subCategory.CategoryId == categoryId
+                        && subCategory.Name.ToLower() == "compra de suministros")
+                    .Select(subCategory => subCategory.Id)
+                    .FirstOrDefaultAsync();
+
+            if (categoryId <= 0 || subCategoryId <= 0)
+                throw new ApplicationException("No existe la categoría Producción / Compra de suministros", "ORDEN COMPRA");
+
+            foreach (var invoice in pending)
+            {
+                _repository.InsertAsync(new domain.Operation.Expense
+                {
+                    InvoiceId = invoice.Id,
+                    RouteId = routeId,
+                    VendorId = purchaseOrder.VendorId,
+                    CategoryId = categoryId,
+                    SubCategoryId = subCategoryId,
+                    Date = invoice.InvoiceDate.Date.AddHours(12),
+                    Total = invoice.Total,
+                    IsInvoice = true,
+                    Notes = invoice.Description
+                });
+            }
         }
 
         private async Task ValidateReception(int id, PurchaseOrderStatus status)

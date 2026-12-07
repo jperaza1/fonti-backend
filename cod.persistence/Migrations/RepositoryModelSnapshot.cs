@@ -3567,6 +3567,9 @@ namespace cod.persistence.Migrations
                     b.Property<string>("ReviewedUser")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("RouteId")
+                        .HasColumnType("int");
+
                     b.Property<double>("Total")
                         .HasColumnType("float");
 
@@ -3577,6 +3580,8 @@ namespace cod.persistence.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("RouteId");
 
                     b.HasIndex("VendorId");
 
@@ -4768,11 +4773,17 @@ namespace cod.persistence.Migrations
 
             modelBuilder.Entity("cod.domain.Operation.PurchaseOrder", b =>
                 {
+                    b.HasOne("cod.domain.Data.Route", "Route")
+                        .WithMany()
+                        .HasForeignKey("RouteId");
+
                     b.HasOne("cod.domain.Data.Vendor", "Vendor")
                         .WithMany()
                         .HasForeignKey("VendorId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Route");
 
                     b.Navigation("Vendor");
                 });

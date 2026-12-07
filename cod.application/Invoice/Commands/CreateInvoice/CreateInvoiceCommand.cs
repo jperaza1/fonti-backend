@@ -62,30 +62,6 @@ namespace cod.application.Invoice.Commands.CreateInvoice
                 throw new ApplicationException("CANCELED", "FACTURAS", this._exceptionFactory.Exceptions);
             }
 
-            var plantRouteId = await _repository.QueryActive<cod.domain.Data.Route>()
-                .Where(route => route.Name.ToLower() == "planta")
-                .Select(route => route.Id)
-                .FirstOrDefaultAsync();
-
-            if (plantRouteId <= 0)
-                throw new ApplicationException("CANCELED", "No existe la ruta Planta", this._exceptionFactory.Exceptions);
-
-            var categoryId = await _repository.QueryActive<cod.domain.Data.Category>()
-                .Where(category => category.Name.ToLower() == "produccion")
-                .Select(category => category.Id)
-                .FirstOrDefaultAsync();
-
-            var subCategoryId = categoryId <= 0
-                ? 0
-                : await _repository.QueryActive<cod.domain.Data.SubCategory>()
-                    .Where(subCategory => subCategory.CategoryId == categoryId
-                        && subCategory.Name.ToLower() == "compra de suministros")
-                    .Select(subCategory => subCategory.Id)
-                    .FirstOrDefaultAsync();
-
-            if (categoryId <= 0 || subCategoryId <= 0)
-                throw new ApplicationException("CANCELED", "No existe la categoría Producción / Compra de suministros", this._exceptionFactory.Exceptions);
-
             var isCash = model.PaymentType == PaymentType.Cash;
             var total = Math.Round(model.Total, 2);
             var invoice = new domain.Operation.ExpenseInvoice
@@ -125,21 +101,7 @@ namespace cod.application.Invoice.Commands.CreateInvoice
                 };
             }
 
-            var expense = new domain.Operation.Expense
-            {
-                Invoice = invoice,
-                RouteId = plantRouteId,
-                VendorId = purchaseOrder.VendorId,
-                CategoryId = categoryId,
-                SubCategoryId = subCategoryId,
-                Date = model.InvoiceDate.Date.AddHours(12),
-                Total = total,
-                IsInvoice = true,
-                Notes = model.Description
-            };
-
             _repository.InsertAsync(invoice);
-            _repository.InsertAsync(expense);
             await _repository.CommitAsync();
 
             var documentBaseUrl = await _configurationService.Get<string>("BASE_URL_DOCUMENT");

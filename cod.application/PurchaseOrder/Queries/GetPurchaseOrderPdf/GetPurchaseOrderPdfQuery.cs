@@ -29,6 +29,7 @@ namespace cod.application.PurchaseOrder.Queries.GetPurchaseOrderPdf
                     item.Date,
                     item.Total,
                     Vendor = item.Vendor.Name,
+                    Route = item.Route.Name,
                     item.TypeInoice,
                     Lines = item.PurchaseOrderDetails.Select(line => new
                     {
@@ -69,6 +70,7 @@ namespace cod.application.PurchaseOrder.Queries.GetPurchaseOrderPdf
                 Reference = order.Reference,
                 Date = order.Date.ToString("dd/MM/yyyy"),
                 Vendor = order.Vendor,
+                Route = order.Route,
                 InvoiceType = order.TypeInoice,
                 Total = order.Total,
                 HideCost = hideCost,

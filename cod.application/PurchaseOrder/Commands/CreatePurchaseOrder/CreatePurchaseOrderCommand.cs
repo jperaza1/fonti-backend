@@ -31,6 +31,7 @@ namespace cod.application.PurchaseOrder.Commands.CreatePurchaseOrder
             var purchaseOrder = new domain.Operation.PurchaseOrder
             {
                 VendorId = model.VendorId,
+                RouteId = model.RouteId,
                 Date = model.Date,
                 Reference = reference,
                 Total = lines.Sum(item => item.Total),
@@ -52,6 +53,9 @@ namespace cod.application.PurchaseOrder.Commands.CreatePurchaseOrder
             if (model.VendorId <= 0)
                 _exceptionFactory.Add("vendor", _exceptionFactory.GetMessage("Proveedor", ExceptionEnums.ExceptionCode.Required));
 
+            if (!model.RouteId.HasValue || model.RouteId <= 0)
+                _exceptionFactory.Add("route", _exceptionFactory.GetMessage("Ruta", ExceptionEnums.ExceptionCode.Required));
+
             if (string.IsNullOrEmpty(model.TypeInoice))
                 _exceptionFactory.Add("typeInoice", _exceptionFactory.GetMessage("Tipo de Factura", ExceptionEnums.ExceptionCode.Required));
 
@@ -67,6 +71,10 @@ namespace cod.application.PurchaseOrder.Commands.CreatePurchaseOrder
             var vendorExists = await _repository.AnyActive<domain.Data.Vendor>(vendor => vendor.Id == model.VendorId);
             if (!vendorExists)
                 _exceptionFactory.Add("vendor", "El proveedor no existe");
+
+            var routeExists = await _repository.AnyActive<domain.Data.Route>(route => route.Id == model.RouteId);
+            if (!routeExists)
+                _exceptionFactory.Add("route", "La ruta no existe");
 
             var ids = model.Details.Select(item => item.ProductVendorId ?? 0).Where(id => id > 0).Distinct().ToList();
             var products = await _repository.QueryActive<domain.Data.ProductVendor>()

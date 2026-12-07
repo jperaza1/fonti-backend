@@ -145,6 +145,7 @@ namespace cod.application.PurchaseOrder.Queries.GetPurchaseOrderPdf
         </div>
         <div class=""info-right"">
             <div class=""info-item""><span class=""label"">Proveedor:</span> " + Text(model.Vendor) + @"</div>
+            <div class=""info-item""><span class=""label"">Ruta:</span> " + Text(model.Route) + @"</div>
             <div class=""info-item""><span class=""label"">Tipo de factura:</span> " + Text(model.InvoiceType) + @"</div>
         </div>
     </div>
@@ -169,6 +170,7 @@ namespace cod.application.PurchaseOrder.Queries.GetPurchaseOrderPdf
         public string Reference { get; set; }
         public string Date { get; set; }
         public string Vendor { get; set; }
+        public string Route { get; set; }
         public string InvoiceType { get; set; }
         public double Total { get; set; }
         public bool HideCost { get; set; }
