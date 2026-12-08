@@ -48,6 +48,8 @@ namespace cod.application.Invoice.Queries.GetInvoices
                     f.Id,
                     f.InvoiceDate,
                     f.InvoiceNumber,
+                    f.PurchaseOrderId,
+                    PurchaseOrder = f.PurchaseOrderId.HasValue ? f.PurchaseOrder.Reference : string.Empty,
                     f.PaymentStatus,
                     f.PaymentType,
                     f.Expense.RouteId,
@@ -76,6 +78,8 @@ namespace cod.application.Invoice.Queries.GetInvoices
             return await baseQuery.Select(f => new InvoiceModel
             {
                 Id = f.Id,
+                PurchaseOrderId = f.PurchaseOrderId,
+                PurchaseOrder = f.PurchaseOrder,
                 ExpenseId = f.ExpenseId,
                 VendorName = f.VendorName,
                 InvoiceNumber = f.InvoiceNumber,

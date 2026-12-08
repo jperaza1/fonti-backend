@@ -142,12 +142,19 @@ namespace cod.application.PurchaseOrder.Commands.UpdateStatus
             if (categoryId <= 0 || subCategoryId <= 0)
                 throw new ApplicationException("No existe la categoría Producción / Compra de suministros", "ORDEN COMPRA");
 
+            var truckId = await _repository.QueryActive<cod.domain.Data.Truck>()
+                .Where(truck => truck.RouteId == routeId)
+                .OrderBy(truck => truck.Id)
+                .Select(truck => (int?)truck.Id)
+                .FirstOrDefaultAsync();
+
             foreach (var invoice in pending)
             {
                 _repository.InsertAsync(new domain.Operation.Expense
                 {
                     InvoiceId = invoice.Id,
                     RouteId = routeId,
+                    TruckId = truckId,
                     VendorId = purchaseOrder.VendorId,
                     CategoryId = categoryId,
                     SubCategoryId = subCategoryId,
