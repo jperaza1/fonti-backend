@@ -28,6 +28,8 @@ namespace cod.application.Correlative.Queries.GetCorrelatives
                 EmissionPoint = f.EmissionPoint,
                 Establishment = f.Establishment,
                 DocumentType = f.DocumentType,
+                CafeteriaId = f.CafeteriaId,
+                Cafeteria = f.Cafeteria.Name,
                 IsActive = f.IsActive
             }).ToListAsync();
         }

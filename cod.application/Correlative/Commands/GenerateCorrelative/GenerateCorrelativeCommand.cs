@@ -26,13 +26,14 @@ namespace cod.application.Correlative.Commands.GenerateCorrelative
             _authService = authService;
         }
 
-        public async Task<GenerateCorrelativeModel> Execute()
+        public async Task<GenerateCorrelativeModel> Execute(int cafeteriaId)
         {
             var timezone = _authService.ClientTimezone;
 
             var nowDate = DateService.GetCLientLocalTime(Clock.Now, timezone);
 
             var existCorrelative = await _repository.QueryActive<domain.Data.Correlative>()
+                .Where(f => f.CafeteriaId == cafeteriaId)
                 .Where(f => f.StartDate.Date <= nowDate.Date && f.EndDate.Date >= nowDate.Date)
                 .Where(f => f.Current < f.End)
                 .ToListAsync();

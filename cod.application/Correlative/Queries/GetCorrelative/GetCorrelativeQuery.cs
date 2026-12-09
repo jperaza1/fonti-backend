@@ -30,6 +30,8 @@ namespace cod.application.Correlative.Queries.GetCorrelative
                     f.EmissionPoint,
                     f.Establishment,
                     f.DocumentType,
+                    f.CafeteriaId,
+                    Cafeteria = f.Cafeteria.Name,
                     f.IsActive
                 })
                 .FirstOrDefaultAsync();
@@ -49,6 +51,8 @@ namespace cod.application.Correlative.Queries.GetCorrelative
                 EmissionPoint = correlative.EmissionPoint,
                 Establishment = correlative.Establishment,
                 DocumentType = correlative.DocumentType,
+                CafeteriaId = correlative.CafeteriaId,
+                Cafeteria = correlative.Cafeteria,
                 IsActive = correlative.IsActive
             };
         }

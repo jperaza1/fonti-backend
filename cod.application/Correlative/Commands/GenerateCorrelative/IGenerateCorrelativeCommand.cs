@@ -8,6 +8,6 @@ namespace cod.application.Correlative.Commands.GenerateCorrelative
 {
     public interface IGenerateCorrelativeCommand
     {
-        Task<GenerateCorrelativeModel> Execute();
+        Task<GenerateCorrelativeModel> Execute(int cafeteriaId);
     }
 }

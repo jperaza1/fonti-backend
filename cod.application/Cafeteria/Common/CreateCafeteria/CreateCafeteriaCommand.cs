@@ -34,6 +34,7 @@ namespace cod.application.Cafeteria.Common.CreateCafeteria
                 SpecialServicesCorelative = 1,
                 OfficeRequisitionCorelative = 1,
                 InventoryCorelative = 1,
+                UsesElectronicInvoice = model.UsesElectronicInvoice,
             };
 
             var customers = new List<CustomerCafeteria>();

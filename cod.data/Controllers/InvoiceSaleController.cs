@@ -1,7 +1,10 @@
 ﻿using cod.application.Features.Models;
 using cod.application.Invoice.Queries.GetInvoices;
+using cod.application.Invoice.Commands.UpdateDocumentId;
 using cod.application.InvoiceSale.Commands.GenerateInvoiceSale;
 using cod.application.InvoiceSale.Commands.MarkPaid;
+using cod.application.InvoiceSale.Commands.StoreSaleInvoiceDocument;
+using cod.application.InvoiceSale.Commands.UpdateSaleInvoiceDocument;
 using cod.application.InvoiceSale.Common;
 using cod.application.InvoiceSale.Queries.GetAllInvoiceSale;
 using cod.application.InvoiceSale.Queries.GetInvoiceReceiptPdf;
@@ -24,12 +27,16 @@ namespace cod.data.Controllers
         private readonly IGetInvoiceReceiptPdfQuery _getInvoiceReceiptPdfQuery;
         private readonly IGenerateInvoiceSaleCommand _generateInvoiceSaleCommand;
         private readonly IMarkPaidCommand _markPaidCommand;
+        private readonly IStoreSaleInvoiceDocumentCommand _storeSaleInvoiceDocumentCommand;
+        private readonly IUpdateSaleInvoiceDocumentCommand _updateSaleInvoiceDocumentCommand;
 
         public InvoiceSaleController(
             IGetInvoiceReceiptPdfQuery getInvoiceReceiptPdfQuery,
             IGetInvoiceSaleByIdQuery getInvoiceSaleByIdQuery,
             IGenerateInvoiceSaleCommand generateInvoiceSaleCommand,
             IMarkPaidCommand markPaidCommand,
+            IStoreSaleInvoiceDocumentCommand storeSaleInvoiceDocumentCommand,
+            IUpdateSaleInvoiceDocumentCommand updateSaleInvoiceDocumentCommand,
             IGetAllInvoiceSaleQuery getAllInvoiceSaleQuery)
         {
             _getInvoiceSaleByIdQuery = getInvoiceSaleByIdQuery;
@@ -37,6 +44,8 @@ namespace cod.data.Controllers
             _getAllInvoiceSaleQuery = getAllInvoiceSaleQuery;
             _generateInvoiceSaleCommand = generateInvoiceSaleCommand;
             _markPaidCommand = markPaidCommand;
+            _storeSaleInvoiceDocumentCommand = storeSaleInvoiceDocumentCommand;
+            _updateSaleInvoiceDocumentCommand = updateSaleInvoiceDocumentCommand;
         }
 
         [HttpGet]
@@ -62,8 +71,44 @@ namespace cod.data.Controllers
         {
             try
             {
-                await _generateInvoiceSaleCommand.Execute(model);
-                return Ok(new ResponseModel<int> { Success = true, MessageResponse = "SUCCESS", Title = ControllerName });
+                var warning = await _generateInvoiceSaleCommand.Execute(model);
+                return Ok(new ResponseModel<int>
+                {
+                    Success = true,
+                    MessageResponse = string.IsNullOrWhiteSpace(warning) ? "SUCCESS" : warning,
+                    Title = ControllerName
+                });
+            }
+            catch (Exception exception)
+            {
+                return Ok(ProcessException(exception));
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> StoreDocument(int id)
+        {
+            try
+            {
+                var error = await _storeSaleInvoiceDocumentCommand.Execute(id, true);
+                if (!string.IsNullOrWhiteSpace(error))
+                    return Ok(new ResponseModel { Success = false, MessageResponse = error, Title = ControllerName });
+
+                return Ok(new ResponseModel { Success = true, MessageResponse = "SUCCESS", Title = ControllerName });
+            }
+            catch (Exception exception)
+            {
+                return Ok(ProcessException(exception));
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> UpdateDocumentId([FromBody] UpdateDocumentIdModel model)
+        {
+            try
+            {
+                await _updateSaleInvoiceDocumentCommand.Execute(model);
+                return Ok(new ResponseModel { Success = true, MessageResponse = "SUCCESS", Title = ControllerName });
             }
             catch (Exception exception)
             {

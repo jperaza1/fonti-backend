@@ -31,6 +31,7 @@ namespace cod.application.Cafeteria.Queries.GetCafeteria
                     f.SpecialServicesCorelative,
                     f.OfficeRequisitionCorelative,
                     f.InventoryCorelative,
+                    f.UsesElectronicInvoice,
                     Customers = f.CustomerCafeterias.Select(x => new
                     {
                         x.Id,
@@ -55,6 +56,7 @@ namespace cod.application.Cafeteria.Queries.GetCafeteria
                 SpecialServicesCorelative = cafeteria.SpecialServicesCorelative,
                 OfficeRequisitionCorelative = cafeteria.OfficeRequisitionCorelative,
                 InventoryCorelative = cafeteria.InventoryCorelative,
+                UsesElectronicInvoice = cafeteria.UsesElectronicInvoice,
                 Customers = cafeteria.Customers.Select(f => new CustomerCafeteriaModel
                 {
                     Id = f.Id,

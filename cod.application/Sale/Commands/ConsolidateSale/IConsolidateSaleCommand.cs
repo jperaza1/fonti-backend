@@ -4,6 +4,6 @@ namespace cod.application.Sale.Commands.ConsolidateSale
 {
     public interface IConsolidateSaleCommand
     {
-        Task Execute(ConsolidateSaleModel model);
+        Task<string> Execute(ConsolidateSaleModel model);
     }
 }

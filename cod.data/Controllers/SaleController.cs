@@ -150,8 +150,13 @@ namespace cod.data.Controllers
         {
             try
             {
-                await _consolidateSaleCommand.Execute(model);
-                return Ok(new ResponseModel<int> { Success = true, MessageResponse = "SUCCESS", Title = ControllerName });
+                var warning = await _consolidateSaleCommand.Execute(model);
+                return Ok(new ResponseModel<int>
+                {
+                    Success = true,
+                    MessageResponse = string.IsNullOrWhiteSpace(warning) ? "SUCCESS" : warning,
+                    Title = ControllerName
+                });
             }
             catch (Exception exception)
             {

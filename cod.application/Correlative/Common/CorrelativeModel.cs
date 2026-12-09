@@ -14,6 +14,8 @@ namespace cod.application.Correlative.Common
         public string EmissionPoint { get; set; }
         public string Establishment { get; set; }
         public string DocumentType { get; set; }
+        public int? CafeteriaId { get; set; }
+        public string Cafeteria { get; set; }
         public bool IsActive { get; set; }
     }
 }

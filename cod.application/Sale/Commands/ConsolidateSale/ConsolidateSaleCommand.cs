@@ -3,6 +3,7 @@ using cod.application.Common.Extensions;
 using cod.application.Features.Base;
 using cod.application.Features.Exception;
 using cod.application.Interfaces;
+using cod.application.InvoiceSale.Commands.StoreSaleInvoiceDocument;
 using cod.domain.Common;
 using cod.domain.Features;
 using cod.domain.Finance;
@@ -19,16 +20,19 @@ namespace cod.application.Sale.Commands.ConsolidateSale
     public class ConsolidateSaleCommand : BaseCommand, IConsolidateSaleCommand
     {
         private readonly AuthService _authService;
+        private readonly IStoreSaleInvoiceDocumentCommand _storeSaleInvoiceDocumentCommand;
 
         public ConsolidateSaleCommand(
             IRepository repository,
             IExceptionFactory exceptionFactory,
-            AuthService authService) : base(repository, exceptionFactory)
+            AuthService authService,
+            IStoreSaleInvoiceDocumentCommand storeSaleInvoiceDocumentCommand) : base(repository, exceptionFactory)
         {
             _authService = authService;
+            _storeSaleInvoiceDocumentCommand = storeSaleInvoiceDocumentCommand;
         }
 
-        public async Task Execute(ConsolidateSaleModel model)
+        public async Task<string> Execute(ConsolidateSaleModel model)
         {
             model = model ?? new ConsolidateSaleModel();
             var timeZone = _authService.ClientTimezone;
@@ -49,6 +53,8 @@ namespace cod.application.Sale.Commands.ConsolidateSale
 
             if (model.RouteId <= 0)
                 this._exceptionFactory.Add("route", this._exceptionFactory.GetMessage("Ruta", ExceptionEnums.ExceptionCode.Required));
+            if (model.CafeteriaId <= 0)
+                this._exceptionFactory.Add("cafeteriaId", this._exceptionFactory.GetMessage("Cafetería", ExceptionEnums.ExceptionCode.Required));
             if (model.CustomerId <= 0)
                 this._exceptionFactory.Add("customerId", this._exceptionFactory.GetMessage("Cliente", ExceptionEnums.ExceptionCode.Required));
             if (model.SaleDate == DateTime.MinValue)
@@ -69,6 +75,7 @@ namespace cod.application.Sale.Commands.ConsolidateSale
 
             var nowDate = DateService.GetCLientLocalTime(Clock.Now, timeZone);
             var correlative = await _repository.AllActive<domain.Data.Correlative>()
+                .Where(item => item.CafeteriaId == model.CafeteriaId)
                 .Where(item => item.StartDate.Date <= nowDate.Date && item.EndDate.Date >= nowDate.Date)
                 .Where(item => item.Current < item.End)
                 .FirstOrDefaultAsync();
@@ -128,6 +135,8 @@ namespace cod.application.Sale.Commands.ConsolidateSale
 
             var database = ((DbContext)_repository).Database;
             await using var transaction = await database.BeginTransactionAsync();
+            var invoiceId = 0;
+            var invoiceNumber = string.Empty;
             try
             {
                 foreach (var share in taken)
@@ -226,6 +235,8 @@ namespace cod.application.Sale.Commands.ConsolidateSale
                 _repository.InsertAsync(invoice);
                 await _repository.CommitAsync();
 
+                invoiceId = invoice.Id;
+                invoiceNumber = invoice.InvoiceNumber;
                 consolidated.SaleInvoiceId = invoice.Id;
                 await _repository.CommitAsync();
                 await transaction.CommitAsync();
@@ -235,6 +246,12 @@ namespace cod.application.Sale.Commands.ConsolidateSale
                 await transaction.RollbackAsync();
                 throw;
             }
+
+            var fileError = await _storeSaleInvoiceDocumentCommand.Execute(invoiceId, false);
+            if (fileError != null)
+                return "La factura se guardó. No se pudo subir el archivo de " + invoiceNumber + ".";
+
+            return null;
         }
 
         private static List<SourceLine> ShareAcrossSales(List<SourceLine> sources, int requested)

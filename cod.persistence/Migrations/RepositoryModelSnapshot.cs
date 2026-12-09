@@ -976,6 +976,9 @@ namespace cod.persistence.Migrations
                     b.Property<int>("SpecialServicesCorelative")
                         .HasColumnType("int");
 
+                    b.Property<bool>("UsesElectronicInvoice")
+                        .HasColumnType("bit");
+
                     b.HasKey("Id");
 
                     b.ToTable("Cafeterias", "data");
@@ -1033,6 +1036,9 @@ namespace cod.persistence.Migrations
                     b.Property<string>("Cai")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("CafeteriaId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreationTime")
                         .HasColumnType("datetime2");
 
@@ -1085,6 +1091,8 @@ namespace cod.persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CafeteriaId");
 
                     b.ToTable("Correlatives", "data");
                 });
@@ -2339,6 +2347,9 @@ namespace cod.persistence.Migrations
 
                     b.Property<double>("Discount")
                         .HasColumnType("float");
+
+                    b.Property<int?>("DocumentId")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("DueDate")
                         .HasColumnType("datetime2");
@@ -4193,6 +4204,15 @@ namespace cod.persistence.Migrations
                     b.Navigation("Rol");
 
                     b.Navigation("SosUser");
+                });
+
+            modelBuilder.Entity("cod.domain.Data.Correlative", b =>
+                {
+                    b.HasOne("cod.domain.Data.Cafeteria", "Cafeteria")
+                        .WithMany()
+                        .HasForeignKey("CafeteriaId");
+
+                    b.Navigation("Cafeteria");
                 });
 
             modelBuilder.Entity("cod.domain.Data.CustomerCafeteria", b =>

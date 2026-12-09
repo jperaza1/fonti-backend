@@ -20,5 +20,8 @@ namespace cod.domain.Data
         public string EmissionPoint { get; set; }
         public string Establishment { get; set; }
         public string DocumentType { get; set; }
+        public int? CafeteriaId { get; set; }
+        [ForeignKey("CafeteriaId")]
+        public virtual Cafeteria Cafeteria { get; set; }
     }
 }

@@ -32,6 +32,7 @@ namespace cod.application.Factory.UserAlertData.Implementatios
                 {
                     item.Id,
                     item.Cai,
+                    Cafeteria = item.Cafeteria.Name,
                     item.EmissionPoint,
                     item.Establishment,
                     item.DocumentType,
@@ -53,6 +54,7 @@ namespace cod.application.Factory.UserAlertData.Implementatios
                     {
                         item.Id,
                         item.Cai,
+                        item.Cafeteria,
                         Point = $"{item.EmissionPoint}-{item.Establishment}-{item.DocumentType}",
                         item.Current,
                         item.End,
@@ -72,6 +74,7 @@ namespace cod.application.Factory.UserAlertData.Implementatios
                 Columns = new List<DxColumnModel>
                 {
                     new DxColumnModel { DataField = "cai", Caption = "CAI" },
+                    new DxColumnModel { DataField = "cafeteria", Caption = "Cafetería" },
                     new DxColumnModel { DataField = "point", Caption = "Punto" },
                     new DxColumnModel { DataField = "current", Caption = "Actual" },
                     new DxColumnModel { DataField = "end", Caption = "Hasta" },

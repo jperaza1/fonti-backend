@@ -13,6 +13,8 @@ namespace cod.application.InvoiceSale.Common
         public int CustomerId { get; set; }
         public string Customer { get; set; }
         public string InvoiceNumber { get; set; }
+        public int? DocumentId { get; set; }
+        public bool UsesElectronicInvoice { get; set; }
         public DateTime InvoiceDate { get; set; }
         public double TaxableAmount { get; set; }
         public double TaxableAmount18 { get; set; }
