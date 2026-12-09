@@ -43,7 +43,7 @@ namespace cod.application.PurchaseOrder.Commands.UpdateStatus
             if (purchaseOrder == null)
                 throw new ApplicationException("Orden de compra no existe", "ORDEN COMPRA");
 
-            await ValidateReception(id, purchaseOrder.OrderStatus);
+            await ValidateReview(id, purchaseOrder.OrderStatus);
 
             if (purchaseOrder.OrderStatus == PurchaseOrderStatus.Review)
                 await CreateExpenses(purchaseOrder);
@@ -166,17 +166,49 @@ namespace cod.application.PurchaseOrder.Commands.UpdateStatus
             }
         }
 
-        private async Task ValidateReception(int id, PurchaseOrderStatus status)
+        private async Task ValidateReview(int id, PurchaseOrderStatus status)
         {
             if (status != PurchaseOrderStatus.Processing && status != PurchaseOrderStatus.Review)
                 return;
 
-            var pending = await _repository.QueryActive<domain.Operation.PurchaseOrderDetail>()
-                .Where(item => item.PurchaseOrderId == id)
-                .AnyAsync(item => item.DetailStatus == DetailStatus.Pending || item.DetailStatus == DetailStatus.Partially_Received);
+            var invoices = await _repository.QueryActive<domain.Operation.ExpenseInvoice>()
+                .Where(invoice => invoice.PurchaseOrderId == id)
+                .Select(invoice => new
+                {
+                    invoice.DocumentId,
+                    invoice.Total
+                })
+                .ToListAsync();
 
-            if (pending)
-                throw new ApplicationException("Hay productos pendientes o recibidos parcialmente", "ORDEN COMPRA");
+            if (!invoices.Any())
+                throw new ApplicationException("Por favor debe de ingresar por lo menos una factura", "ORDEN COMPRA");
+
+            var hasFile = invoices.All(invoice => invoice.DocumentId.HasValue && invoice.DocumentId > 0);
+            if (!hasFile)
+                _exceptionFactory.Add("details", "Debe de adjuntar un archivo a la factura para poder continuar");
+
+            var isCompleted = await _repository.QueryActive<domain.Operation.PurchaseOrderDetail>()
+                .Where(item => item.PurchaseOrderId == id)
+                .AnyAsync(item => item.DetailStatus != DetailStatus.Partially_Received && item.DetailStatus != DetailStatus.Pending);
+
+            if (!isCompleted)
+                _exceptionFactory.Add("details", "Por favor completar la recepcion de la orden de compra no se pueden dejar productos marcados como parcialmente recibidos");
+
+            if (!_exceptionFactory.IsValid())
+            {
+                var messages = string.Join(" ", _exceptionFactory.Exceptions["details"]);
+                throw new ApplicationException(messages, "ORDEN COMPRA", _exceptionFactory.Exceptions);
+            }
+
+            var totalRecived = await _repository.QueryActive<domain.Operation.PurchaseOrderDetail>()
+                .Where(item => item.PurchaseOrderId == id)
+                .SumAsync(item => item.TotalRecived);
+
+            totalRecived = Math.Round(totalRecived, 2);
+            var invoiceTotal = Math.Round(invoices.Sum(invoice => invoice.Total), 2);
+
+            if (totalRecived != invoiceTotal)
+                throw new ApplicationException("Existe una discrepancia entre el monto recibido y las facturas registradas", "ORDEN COMPRA");
         }
 
         private async Task ReceiveInventory(int id, string reference)
