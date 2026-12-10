@@ -30,8 +30,7 @@ namespace cod.application.Cafeteria.Common.UpdateCaferia
                 product => new domain.Data.Cafeteria
                 {
                     Name = model.Name,
-                    Code = model.Code,
-                    UsesElectronicInvoice = model.UsesElectronicInvoice
+                    Code = model.Code
                 });
 
             var customers = await _repository.Query<domain.Data.CustomerCafeteria>().Where(f => f.CafeteriaId == id).ToListAsync();

@@ -10,7 +10,6 @@ namespace cod.application.InvoiceSale.Common
     public class GeneratePendingBillingModel
     {
         public SaleType SaleType { get; set; }
-        public int CafeteriaId { get; set; }
         public DateTime? InvoiceDate { get; set; }
         public List<int> SaleIds { get; set; }
         public List<GeneratePendingBillingCustomerModel> Customers { get; set; }

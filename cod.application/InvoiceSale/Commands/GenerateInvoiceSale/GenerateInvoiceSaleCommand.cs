@@ -3,7 +3,6 @@ using cod.application.Correlative.Commands.GenerateCorrelative;
 using cod.application.Features.Base;
 using cod.application.Features.Exception;
 using cod.application.Interfaces;
-using cod.application.InvoiceSale.Commands.StoreSaleInvoiceDocument;
 using cod.application.InvoiceSale.Common;
 using cod.domain.Common;
 using cod.domain.Features;
@@ -22,43 +21,31 @@ namespace cod.application.InvoiceSale.Commands.GenerateInvoiceSale
     public class GenerateInvoiceSaleCommand : BaseCommand, IGenerateInvoiceSaleCommand
     {
         private readonly IGenerateCorrelativeCommand _generateCorrelativeCommand;
-        private readonly IStoreSaleInvoiceDocumentCommand _storeSaleInvoiceDocumentCommand;
         private readonly AuthService _authService;
         public GenerateInvoiceSaleCommand(
             IRepository repository, 
             IExceptionFactory exceptionFactory,
             IGenerateCorrelativeCommand generateCorrelativeCommand,
-            IStoreSaleInvoiceDocumentCommand storeSaleInvoiceDocumentCommand,
             AuthService authService) : base(repository, exceptionFactory)
         {
             _generateCorrelativeCommand = generateCorrelativeCommand;
-            _storeSaleInvoiceDocumentCommand = storeSaleInvoiceDocumentCommand;
             _authService = authService;
         }
 
-        public async Task<string> Execute(GeneratePendingBillingModel model)
+        public async Task Execute(GeneratePendingBillingModel model)
         {
-            if (model == null || model.CafeteriaId <= 0)
-                throw new ApplicationException("CANCELED", "SE REQUIERE LA CAFETERÍA", this._exceptionFactory.Exceptions);
-
-            var failed = new List<string>();
             switch(model.SaleType)
             {
                 case domain.Features.Enums.DomainEnums.SaleType.Cash:
-                    failed.AddRange(await GenerateCashInvoice(model, _generateCorrelativeCommand));
+                    await GenerateCashInvoice(model, _generateCorrelativeCommand);
                     break;
                 case domain.Features.Enums.DomainEnums.SaleType.Credit:
-                    failed.AddRange(await GenerateCreditInvoice(model, _generateCorrelativeCommand));
+                    await GenerateCreditInvoice(model, _generateCorrelativeCommand);
                     break;
             }
-
-            if (!failed.Any())
-                return null;
-
-            return "La factura se guardó. No se pudo subir el archivo de " + string.Join(", ", failed) + ".";
         }
 
-        public async Task<List<string>> GenerateCashInvoice(GeneratePendingBillingModel model, IGenerateCorrelativeCommand _generateCorrelativeCommand)
+        public async Task GenerateCashInvoice(GeneratePendingBillingModel model, IGenerateCorrelativeCommand _generateCorrelativeCommand)
         {
             var saleIdsForCustomer = model.SaleIds ?? new List<int>();
             var saleCustomers = await _repository.Query<domain.Operation.Sale>()
@@ -134,7 +121,7 @@ namespace cod.application.InvoiceSale.Commands.GenerateInvoiceSale
             var salesIds = salesGrouped.Select(f => f.Key).ToList();
             invoice.Details = GenerateDetails(salesIds, _authService);
 
-            var correlative = await _generateCorrelativeCommand.Execute(model.CafeteriaId);
+            var correlative = await _generateCorrelativeCommand.Execute();
 
             invoice.CorrelativeId = correlative.Id;
             invoice.InvoiceNumber = correlative.Reference;
@@ -161,17 +148,10 @@ namespace cod.application.InvoiceSale.Commands.GenerateInvoiceSale
                     });
 
             await _repository.CommitAsync();
-
-            var fileError = await _storeSaleInvoiceDocumentCommand.Execute(invoice.Id, false);
-            if (fileError != null)
-                return new List<string> { invoice.InvoiceNumber };
-
-            return new List<string>();
         }
 
-        public async Task<List<string>> GenerateCreditInvoice(GeneratePendingBillingModel model, IGenerateCorrelativeCommand _generateCorrelativeCommand)
+        public async Task GenerateCreditInvoice(GeneratePendingBillingModel model, IGenerateCorrelativeCommand _generateCorrelativeCommand)
         {
-            var failed = new List<string>();
 
             foreach(var item in model.Customers)
             {
@@ -236,7 +216,7 @@ namespace cod.application.InvoiceSale.Commands.GenerateInvoiceSale
                 var salesIds = salesGrouped.Select(f => f.Key).ToList();
                 invoice.Details = GenerateDetails(salesIds, _authService);
 
-                var correlative = await _generateCorrelativeCommand.Execute(model.CafeteriaId);
+                var correlative = await _generateCorrelativeCommand.Execute();
 
                 invoice.CorrelativeId = correlative.Id;
                 invoice.InvoiceNumber = correlative.Reference;
@@ -264,12 +244,8 @@ namespace cod.application.InvoiceSale.Commands.GenerateInvoiceSale
 
                 await _repository.CommitAsync();
 
-                var fileError = await _storeSaleInvoiceDocumentCommand.Execute(invoice.Id, false);
-                if (fileError != null)
-                    failed.Add(invoice.InvoiceNumber);
             }
-
-            return failed;
+            
         }
 
         public static List<SaleInvoiceDetail> GenerateDetails(List<int> saleIds, AuthService authService)

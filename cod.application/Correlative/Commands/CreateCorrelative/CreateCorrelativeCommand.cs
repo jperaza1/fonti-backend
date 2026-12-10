@@ -16,7 +16,7 @@ namespace cod.application.Correlative.Commands.CreateCorrelative
 
         public async Task Execute(CorrelativeModel model)
         {
-            await ValidateModel(model);
+            ValidateModel(model);
 
             var newCorrelative = new domain.Data.Correlative
             {
@@ -29,7 +29,6 @@ namespace cod.application.Correlative.Commands.CreateCorrelative
                 EmissionPoint = model.EmissionPoint,
                 Establishment = model.Establishment,
                 DocumentType = model.DocumentType,
-                CafeteriaId = model.CafeteriaId,
             };
 
             _repository.InsertAsync(newCorrelative);
@@ -37,13 +36,8 @@ namespace cod.application.Correlative.Commands.CreateCorrelative
             await _repository.CommitAsync();
         }
 
-        public async Task ValidateModel(CorrelativeModel model)
+        public void ValidateModel(CorrelativeModel model)
         {
-            if (!model.CafeteriaId.HasValue || model.CafeteriaId <= 0)
-                this._exceptionFactory.Add("cafeteriaId", this._exceptionFactory.GetMessage("Cafetería", ExceptionEnums.ExceptionCode.Required));
-            else if (!await _repository.AnyActive<domain.Data.Cafeteria>(cafeteria => cafeteria.Id == model.CafeteriaId))
-                this._exceptionFactory.Add("cafeteriaId", this._exceptionFactory.GetMessage("Cafetería", ExceptionEnums.ExceptionCode.Required));
-
             if (model.Cai.NullOrEmpty())
                 this._exceptionFactory.Add("cai", this._exceptionFactory.GetMessage("CAI", ExceptionEnums.ExceptionCode.Required));
 

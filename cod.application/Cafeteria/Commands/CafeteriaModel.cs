@@ -15,7 +15,6 @@ namespace cod.application.Cafeteria.Commands
         public int SpecialServicesCorelative { get; set; }
         public int OfficeRequisitionCorelative { get; set; }
         public int InventoryCorelative { get; set; }
-        public bool UsesElectronicInvoice { get; set; }
         public bool IsActive { get; set; }
         public List<CustomerCafeteriaModel> Customers { get; set; }
     }

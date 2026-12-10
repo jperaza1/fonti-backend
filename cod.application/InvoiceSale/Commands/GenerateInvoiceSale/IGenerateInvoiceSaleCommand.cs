@@ -9,6 +9,6 @@ namespace cod.application.InvoiceSale.Commands.GenerateInvoiceSale
 {
     public interface IGenerateInvoiceSaleCommand
     {
-        Task<string> Execute(GeneratePendingBillingModel model);
+        Task Execute(GeneratePendingBillingModel model);
     }
 }

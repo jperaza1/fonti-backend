@@ -47,8 +47,6 @@ namespace cod.application.InvoiceSale.Queries.GetInvoiceSaleById
                     f.TaxableAmount,
                     f.ExemptAmount,
                     f.Discount,
-                    f.DocumentId,
-                    UsesElectronicInvoice = f.Correlative.Cafeteria != null && f.Correlative.Cafeteria.UsesElectronicInvoice,
                     Details = f.Details.Select(g => new
                     {
                         g.Id,
@@ -89,8 +87,6 @@ namespace cod.application.InvoiceSale.Queries.GetInvoiceSaleById
                 TaxableAmount = response.TaxableAmount,
                 ExemptAmount = response.ExemptAmount,
                 Discount = response.Discount,
-                DocumentId = response.DocumentId,
-                UsesElectronicInvoice = response.UsesElectronicInvoice,
                 Details = response.Details.Select(f => new SaleInvoiceDetailModel
                 {
                     Id = f.Id,

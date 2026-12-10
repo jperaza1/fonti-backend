@@ -53,8 +53,6 @@ namespace cod.application.InvoiceSale.Queries.GetAllInvoiceSale
                     f.PaidAt,
                     f.PaidUser,
                     f.Balance,
-                    f.DocumentId,
-                    UsesElectronicInvoice = f.Correlative.Cafeteria != null && f.Correlative.Cafeteria.UsesElectronicInvoice,
                 });
 
             return await baseQuery.Select(f => new SaleInvoiceModel
@@ -76,8 +74,6 @@ namespace cod.application.InvoiceSale.Queries.GetAllInvoiceSale
                 PaymentTypeName = f.PaymentType.IsValid() ? f.PaymentType.GetEnumDescription() : string.Empty,
                 PaymentStatus = f.PaymentStatus,
                 PaymentStatusName = f.PaymentStatus.IsValid() ? f.PaymentStatus.GetEnumDescription() : string.Empty,
-                DocumentId = f.DocumentId,
-                UsesElectronicInvoice = f.UsesElectronicInvoice,
             }).ToListAsync();
         }
 

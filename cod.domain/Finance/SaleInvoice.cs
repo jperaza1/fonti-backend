@@ -20,7 +20,6 @@ namespace cod.domain.Finance
         [ForeignKey("CorrelativeId")]
         public virtual Correlative Correlative { get; set; }
         public string InvoiceNumber { get; set; }
-        public int? DocumentId { get; set; }
         public DateTime InvoiceDate { get; set; }
         public double TaxableAmount { get; set; }
         public double TaxableAmount18 { get; set; }

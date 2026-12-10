@@ -25,7 +25,6 @@ namespace cod.application.Cafeteria.Queries.GetCafeterias
                 Name = f.Name,
                 Code = f.Code,
                 PurchaseOrderCorelative = f.PurchaseOrderCorelative,
-                UsesElectronicInvoice = f.UsesElectronicInvoice,
                 IsActive = f.IsActive,
             }).ToListAsync();
         }

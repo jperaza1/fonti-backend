@@ -6,7 +6,6 @@ namespace cod.application.Sale.Commands.ConsolidateSale
     public class ConsolidateSaleModel
     {
         public int RouteId { get; set; }
-        public int CafeteriaId { get; set; }
         public int CustomerId { get; set; }
         public DateTime SaleDate { get; set; }
         public List<int> SaleIds { get; set; }
