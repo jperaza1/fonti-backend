@@ -12,6 +12,7 @@ namespace cod.domain.Operation
     [Table("Expenses", Schema = "operation")]
     public class Expense : Entity
     {
+        public string Reference { get; set; }
         public int? InvoiceId { get; set; }
         [ForeignKey("InvoiceId")]
         public virtual ExpenseInvoice Invoice { get; set; }

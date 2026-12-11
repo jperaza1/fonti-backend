@@ -2860,6 +2860,9 @@ namespace cod.persistence.Migrations
                     b.Property<string>("Notes")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Reference")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("RouteId")
                         .HasColumnType("int");
 

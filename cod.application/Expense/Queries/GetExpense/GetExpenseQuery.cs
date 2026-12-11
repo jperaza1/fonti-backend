@@ -21,6 +21,7 @@ namespace cod.application.Expense.Queries.GetExpense
                 .Select(f => new ExpenseModel
                 {
                     Id = f.Id,
+                    Reference = f.Reference,
                     CategoryId = f.CategoryId,
                     CategoryName = f.Category.Name,
                     SubCategoryId = f.SubCategoryId,

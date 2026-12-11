@@ -44,8 +44,14 @@ namespace cod.application.Expense.Commands.CreateExpense
             model.Date = DateService.GetCLientLocalTime(model.Date, timezone);
             model.Date = model.Date.Date.AddHours(12);
 
+            var correlative = await _configurationService.Get<int>("CORRELATIVE_EXPENSE");
+            correlative++;
+            await _configurationService.UpdateConfiguration("CORRELATIVE_EXPENSE", $"{correlative}");
+            _repository.CustomTenantId = false;
+
             var entity = new domain.Operation.Expense
             {
+                Reference = $"GA{correlative:D6}",
                 CategoryId = model.CategoryId,
                 SubCategoryId = model.SubCategoryId,
                 Notes = model.Notes,

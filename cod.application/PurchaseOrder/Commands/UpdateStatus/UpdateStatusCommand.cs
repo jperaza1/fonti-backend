@@ -21,17 +21,20 @@ namespace cod.application.PurchaseOrder.Commands.UpdateStatus
         private readonly AuthService _authService;
         private readonly IInventoryMovementService _inventory;
         private readonly IWarehouseDirectory _warehouses;
+        private readonly IConfigurationService _configurationService;
 
         public UpdateStatusCommand(
             IRepository repository,
             IExceptionFactory exceptionFactory,
             AuthService authService,
             IInventoryMovementService inventory,
-            IWarehouseDirectory warehouses) : base(repository, exceptionFactory)
+            IWarehouseDirectory warehouses,
+            IConfigurationService configurationService) : base(repository, exceptionFactory)
         {
             _authService = authService;
             _inventory = inventory;
             _warehouses = warehouses;
+            _configurationService = configurationService;
         }
 
         public async Task Execute(int id)
@@ -148,10 +151,16 @@ namespace cod.application.PurchaseOrder.Commands.UpdateStatus
                 .Select(truck => (int?)truck.Id)
                 .FirstOrDefaultAsync();
 
+            var correlative = await _configurationService.Get<int>("CORRELATIVE_EXPENSE");
+            await _configurationService.UpdateConfiguration("CORRELATIVE_EXPENSE", $"{correlative + pending.Count}");
+            _repository.CustomTenantId = false;
+
             foreach (var invoice in pending)
             {
+                correlative++;
                 _repository.InsertAsync(new domain.Operation.Expense
                 {
+                    Reference = $"GA{correlative:D6}",
                     InvoiceId = invoice.Id,
                     RouteId = routeId,
                     TruckId = truckId,

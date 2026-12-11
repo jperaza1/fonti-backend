@@ -8,6 +8,7 @@ namespace cod.application.Expense.Common
     public class ExpenseModel
     {
         public int Id { get; set; }
+        public string Reference { get; set; }
         public int? TruckId { get; set; }
         public string TruckName { get; set; }
         public int CategoryId { get; set; }
