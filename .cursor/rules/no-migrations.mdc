@@ -1,0 +1,12 @@
+---
+description: Al tocar entidades no generar migraciones de EF
+alwaysApply: true
+---
+
+# Entidades sin migración
+
+Cuando el cambio pida crear o modificar entidades, haz solo el modelo: clase de dominio, `DbSet` en el `EntityRegister` y la configuración de EF si hace falta.
+
+No ejecutes `dotnet ef migrations add` ni `dotnet ef database update`. No crees ni edites archivos en `cod.persistence/Migrations`. Las migraciones las hace el usuario.
+
+Al terminar, indica qué cambió en el modelo para que él genere la migración.

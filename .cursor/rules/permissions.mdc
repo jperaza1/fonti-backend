@@ -1,0 +1,20 @@
+---
+description: Al agregar permisos, solo el frontend y la tabla que indique el usuario
+alwaysApply: true
+---
+
+# Permisos
+
+Cuando pidan agregar permisos, haz solo esto:
+
+1. En el frontend (`fonti-app`), pon el permiso de la pantalla en `src/app/config/page-menus.ts`. Si el ítem cuelga de un menú padre, inclúyelo también en el arreglo del padre.
+2. Agrega también un permiso por cada acción que la pantalla ya tiene (crear, editar, desactivar, activar, o la acción concreta: entrada, salida, cerrar, anular). Enlázalo en el botón con `permissionAllow*` o `[appCanAccess]`. No inventes acciones que la pantalla no muestra. Una pantalla de solo consulta no lleva permisos de acción.
+3. Inserta esos mismos códigos únicamente en la tabla que el usuario indique.
+
+Ejemplo en `AspNetRoles`: `Id` (NEWID), `Name`, `NormalizedName` (igual que `Name`) y `ConcurrencyStamp`. No insertes si el `Name` ya existe.
+
+No hagas nada más: no migraciones de EF, no `ApplicationGroupRoles`, no `ApplicationGroupRolePermissions`, no `ApplicationTenantPermissions`, no `ApplicationRolePermissions`, y no asignes el permiso a roles ni tenants.
+
+El nombre sigue el patrón ya usado: `OPERATION.*` o `DATA.*`, en mayúsculas, con guion bajo si son varias palabras (`OPERATION.UNIT_OF_MEASURE`).
+
+Al terminar, lista los permisos agregados.
